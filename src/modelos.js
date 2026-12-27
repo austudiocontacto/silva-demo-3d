@@ -39,16 +39,19 @@ export function pieza(M, tipo) {
   if (tipo === 'fresa') { g.add(malla(helice(1, 4.4, 4, .62, .42, .12), M.oro, 0, -8.4)); g.add(malla(cil(1, 1, 3), M.pulido, 0, -2.5)); }
   if (tipo === 'broca') { g.add(malla(helice(.625, 5.4, 2, .95, .62, -.32), M.oscuro, 0, -8.8)); g.add(malla(cil(.625, .625, 2.6), M.pulido, 0, -2.1)); }
   if (tipo === 'barra') { const c = .16, b = new T.LatheGeometry([[0, -3.1], [1.6 - c, -3.1], [1.6, -3.1 + c], [1.6, 3.1 - c], [1.6 - c, 3.1], [0, 3.1]].map(v => new T.Vector2(...v)), 96); g.add(malla(b, M.acero, 0, -4.2)); }
+  if (tipo === 'buje') { const b = malla(new T.LatheGeometry([[1.4, -.5], [2.15, -.5], [2.2, -.45], [2.2, .45], [2.15, .5], [1.4, .5], [1.4, -.5]].map(v => new T.Vector2(...v)), 96, 1.1, Math.PI * 1.3), M.laton, 0, 2.15); b.material = M.laton.clone(); b.material.side = T.DoubleSide; g.add(b); }
   return g;
 }
 
 export function calibrador(M) {
   const g = new T.Group(), fijo = new T.Group(), movil = new T.Group();
   fijo.add(malla(new RoundedBoxGeometry(22.4, 1.6, .36, 3, .06), M.acero, 9.5));
-  fijo.add(malla(extr([[-1.7, .82], [-1, .82], [-.08, 2.5], [0, 2.5], [0, -4.5], [-.22, -4.85], [-.5, -4.85], [-1.35, -2.4], [-1.7, -1.2]], .4), M.acero));
+  fijo.add(malla(extr([[-1.7, .82], [0, .82], [0, -4.5], [-.22, -4.85], [-.5, -4.85], [-1.35, -2.4], [-1.7, -1.2]], .4), M.acero));
+  const p1 = malla(extr([[-1.1, .75], [0, 1.45], [0, 2.75], [.07, 2.75], [.5, .75]], .18, .02), M.acero, 0, 0, -.1); fijo.add(p1);
+  movil.add(malla(extr([[1.3, .75], [0, 1.45], [0, 2.75], [-.07, 2.75], [-.5, .75]], .18, .02), M.acero, 0, 0, .1));
   const esc = lienzo(4096, 300, (c, w, h) => { const k = w / 200; c.fillStyle = '#17231d'; c.font = '650 74px Archivo, Arial'; c.textAlign = 'center'; for (let i = 0; i <= 200; i++) { const l = i % 10 ? (i % 5 ? 62 : 88) : 122; c.fillRect(Math.min(i * k, w - 5), h - l, i % 10 ? 3 : 5, l); if (i % 10 === 0 && i && i < 200) c.fillText(i, i * k, h - 150); } });
   const e = new T.Mesh(new T.PlaneGeometry(20, 1.42), new T.MeshStandardMaterial({ map: esc, transparent: true, metalness: .2, roughness: .6 })); e.position.set(10, -.03, .187); fijo.add(e);
-  movil.add(malla(extr([[0, .82], [0, 2.5], [.08, 2.5], [1, .82], [1.9, .82], [1.9, -1.2], [1.45, -2.4], [.5, -4.85], [.22, -4.85], [0, -4.5]], .4), M.acero));
+  movil.add(malla(extr([[0, .82], [1.9, .82], [1.9, -1.2], [1.45, -2.4], [.5, -4.85], [.22, -4.85], [0, -4.5]], .4), M.acero));
   movil.add(malla(new RoundedBoxGeometry(6.2, 2.5, .98, 5, .2), M.grafito, 3.35, .02, .02));
   movil.add(malla(new RoundedBoxGeometry(6.2, .26, 1.02, 3, .1), M.verde, 3.35, -1.06, .02));
   const lc = document.createElement('canvas'); lc.width = 768; lc.height = 288; const lt = new T.CanvasTexture(lc); lt.colorSpace = T.SRGBColorSpace; lt.anisotropy = 8;
@@ -68,9 +71,12 @@ export function corte(M) {
   const perfil = [[0, 9.2], [1.05, 9.2], [1.12, 9.05], [2.05, 4.5], [2.75, 4.45], [2.8, 4.3], [2.8, 3.9], [2.45, 3.7], [2.45, 3.45], [2.8, 3.25], [2.8, 2.85], [2.7, 2.75], [1.75, 2.7], [1.7, 2.5], [1.6, .4], [1.45, .25], [0, .25]].map(v => new T.Vector2(...v));
   giro.add(malla(new T.LatheGeometry(perfil.reverse(), 96), M.pulido));
   for (let i = 0; i < 36; i++) { const a = i / 36 * 6.283, b = malla(new T.BoxGeometry(.09, 1.1, .1), M.oscuro, Math.cos(a) * 1.68, 1.3, Math.sin(a) * 1.68); b.rotation.y = -a; giro.add(b); }
-  giro.add(malla(helice(1, 4.6, 4, .62, .42, .12), M.oro, 0, -5.6), malla(cil(1, 1, 1.4), M.pulido, 0, -.4)); giro.position.y = 1.2;
+  const gf = helice(1, 4.6, 4, .62, .42, .12), nv = gf.attributes.position.count, col = new T.Float32BufferAttribute(new Float32Array(nv * 3).fill(1), 3); gf.setAttribute('color', col); const mf = M.oro.clone(); mf.vertexColors = true; let ud = -1;
+  const desgaste = w => { if (Math.abs(w - ud) < .004) return; ud = w; for (let i = 0; i < nv; i++) { const k = w * (1 - T.MathUtils.smoothstep(gf.attributes.position.getY(i), 1.9, 4.1)); col.setXYZ(i, 1 - .86 * k, 1 - .9 * k, 1 - .85 * k); } col.needsUpdate = true; mf.roughness = .26 + .3 * w; };
+  giro.add(malla(gf, mf, 0, -5.6), malla(cil(1, 1, 1.4), M.pulido, 0, -.4)); giro.position.y = 1.2;
   const bl = new T.Group(); bl.add(malla(new RoundedBoxGeometry(9, 1.5, 6.5, 4, .08), M.acero, 0, -5.55), malla(new RoundedBoxGeometry(9, 1.5, 2.2, 4, .08), M.acero, 0, -4.1, -2.15), malla(new RoundedBoxGeometry(9, 1.5, 2.2, 4, .08), M.acero, 0, -4.1, 2.15));
-  g.add(giro, bl); return { g, giro };
+  const marcas = new T.Group(); for (let i = 0; i < 22; i++) { const r = malla(new T.BoxGeometry(.11, .16, 2.02), M.oscuro, -4.3 + i * .41, -4.78, 0); r.rotation.y = (i % 3 - 1) * .07; marcas.add(r); } marcas.visible = false; bl.add(marcas);
+  g.add(giro, bl); return { g, giro, marcas, desgaste };
 }
 
 function engrane(R, n, h, hoyo) {
@@ -98,15 +104,16 @@ export function indicador(M) {
 
 export function motor(M) {
   const g = new T.Group(), cuerpo = new T.Group(), x = (o) => { o.rotation.z = Math.PI / 2; return o; };
-  cuerpo.add(x(malla(cil(2.75, 2.75, 7, 72), M.verde)));
-  const al = new T.InstancedMesh(new RoundedBoxGeometry(6.7, .62, .13, 2, .05), M.verde, 44), d = new T.Object3D(); for (let i = 0; i < 44; i++) { const a = i / 44 * 6.283; d.position.set(0, Math.cos(a) * 2.98, Math.sin(a) * 2.98); d.rotation.x = a; d.updateMatrix(); al.setMatrixAt(i, d.matrix); } al.castShadow = al.receiveShadow = true; cuerpo.add(al);
-  const tapa = [[0, 1.15], [.95, 1.1], [1.05, .85], [2.2, .55], [2.95, .35], [3.3, .2], [3.35, 0], [3.35, -.35], [0, -.35]].reverse().map(v => new T.Vector2(...v)); const t1 = malla(new T.LatheGeometry(tapa, 96), M.bosque, 3.7); t1.rotation.z = -Math.PI / 2; cuerpo.add(t1);
+  const zona = m => { const c = m.clone(); c.emissive = new T.Color('#c21a08'); c.emissiveIntensity = 0; c.userData.base = c.color.clone(); return c; }, Z = { calor: zona(M.verde), ruido: zona(M.bosque), parado: zona(M.bosque) };
+  cuerpo.add(x(malla(cil(2.75, 2.75, 7, 72), Z.calor)));
+  const al = new T.InstancedMesh(new RoundedBoxGeometry(6.7, .62, .13, 2, .05), Z.calor, 44), d = new T.Object3D(); for (let i = 0; i < 44; i++) { const a = i / 44 * 6.283; d.position.set(0, Math.cos(a) * 2.98, Math.sin(a) * 2.98); d.rotation.x = a; d.updateMatrix(); al.setMatrixAt(i, d.matrix); } al.castShadow = al.receiveShadow = true; cuerpo.add(al);
+  const tapa = [[0, 1.15], [.95, 1.1], [1.05, .85], [2.2, .55], [2.95, .35], [3.3, .2], [3.35, 0], [3.35, -.35], [0, -.35]].reverse().map(v => new T.Vector2(...v)); const t1 = malla(new T.LatheGeometry(tapa, 96), Z.ruido, 3.7); t1.rotation.z = -Math.PI / 2; cuerpo.add(t1);
   for (let i = 0; i < 6; i++) { const a = i / 6 * 6.283, b = x(malla(cil(.17, .17, .22, 6), M.pulido, 4.02, Math.cos(a) * 2.85, Math.sin(a) * 2.85)); cuerpo.add(b); }
   cuerpo.add(x(malla(cil(3.35, 3.35, .5, 96), M.bosque, -3.6)), x(malla(cil(3.2, 3, 1.9, 96), M.bosque, -4.75)));
   for (let i = 0; i < 7; i++) { const r = malla(new T.TorusGeometry(.5 + i * .36, .07, 10, 80), M.oscuro, -5.72); r.rotation.y = Math.PI / 2; cuerpo.add(r); }
-  cuerpo.add(malla(new RoundedBoxGeometry(2.7, 1.5, 2.3, 4, .15), M.bosque, .5, 3.6), malla(new RoundedBoxGeometry(2.9, .3, 2.5, 4, .1), M.verde, .5, 4.45));
+  cuerpo.add(malla(new RoundedBoxGeometry(2.7, 1.5, 2.3, 4, .15), Z.parado, .5, 3.6), malla(new RoundedBoxGeometry(2.9, .3, 2.5, 4, .1), M.verde, .5, 4.45));
   const pl = malla(new RoundedBoxGeometry(2.1, 1.1, .08, 2, .03), M.pulido, -1.2, .1, 3.33); cuerpo.add(pl);
   [-2.2, 2.2].forEach(q => [-1, 1].forEach(s => { cuerpo.add(malla(new RoundedBoxGeometry(1.5, .42, 1.9, 3, .1), M.bosque, q, -3.85, s * 2.35), malla(new RoundedBoxGeometry(1.1, 1.6, .5, 3, .1), M.bosque, q, -3.05, s * 1.9), malla(cil(.24, .24, .3, 6), M.pulido, q, -3.55, s * 2.85)); }));
   const eje = new T.Group(); eje.add(x(malla(cil(.62, .62, 3, 48), M.pulido, 5.8)), malla(new T.BoxGeometry(1.7, .28, .3), M.oscuro, 6.2, .6)); g.add(cuerpo, eje);
-  return { g, eje };
+  return { g, eje, cuerpo, Z };
 }

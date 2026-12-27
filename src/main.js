@@ -9,36 +9,85 @@ const $ = s => document.querySelector(s), $$ = s => [...document.querySelectorAl
 const quieto = matchMedia('(prefers-reduced-motion: reduce)').matches;
 const f = $('#f');
 
+// ---------- Mi solicitud: junta varias necesidades antes de cotizar
+let pedido = [], avisoT;
+const pintar = () => {
+  const n = pedido.length;
+  $$('[data-pedido]').forEach(ul => ul.replaceChildren(...pedido.map(x => { const li = document.createElement('li'), d = document.createElement('div'), b = document.createElement('b'), s = document.createElement('span'), q = document.createElement('button'); b.textContent = x.t; s.textContent = x.d; q.textContent = 'Quitar'; q.type = 'button'; q.className = 'lk'; q.setAttribute('aria-label', 'Quitar ' + x.t); q.onclick = () => { quitar(x.id); ($('#hoja').open ? $('#hoja .cerrar') : $('#otra')).focus(); }; d.append(b, s); li.append(d, q); return li; })));
+  $('#abrir').textContent = n ? `Mi solicitud (${n})` : 'Solicitar cotización'; $('#lleno').hidden = !n; $('#manual').hidden = !!n; $('#manual').disabled = !!n;
+  $$('.marca').forEach(b => b.setAttribute('aria-pressed', pedido.some(x => x.id === 'marca-' + b.dataset.m)));
+  if (!n && $('#hoja').open) $('#hoja').close(); ScrollTrigger.refresh();
+};
+const avisar = t => { const a = $('#aviso'); a.textContent = t; a.classList.add('on'); clearTimeout(avisoT); avisoT = setTimeout(() => a.classList.remove('on'), 2600); };
+const agregar = (id, t, d) => { const i = pedido.findIndex(x => x.id === id); i < 0 ? pedido.push({ id, t, d }) : pedido[i] = { id, t, d }; pintar(); avisar(`${i < 0 ? 'Agregado' : 'Actualizado'}: ${t}`); };
+const quitar = id => { pedido = pedido.filter(x => x.id !== id); pintar(); };
+$('#abrir').addEventListener('click', () => { if (!pedido.length) return ir('#cotizar'); $('#hoja').showModal(); lenis?.stop(); });
+$('#hoja').addEventListener('close', () => lenis?.start()); $('#hoja').addEventListener('click', e => { if (e.target === e.currentTarget) e.currentTarget.close(); });
+$('#hoja .cerrar').addEventListener('click', () => $('#hoja').close());
+$('#completar').addEventListener('click', () => { $('#hoja').close(); lenis?.start(); ir('#cotizar'); });
+$('#otra').addEventListener('click', () => ir('#necesidad'));
+
 // ---------- Contenido y formulario (funciona aunque no haya 3D)
 const NEC = {
-  corte: ['Herramienta de corte', 'Herramienta de corte que rinda más piezas', 'Insertos, fresas, portainsertos y conos según su material y su máquina. Lo acompañamos en la prueba antes de comprar.', 'Cotizar herramienta de corte'],
-  medicion: ['Instrumentos de medición', 'El instrumento correcto para su tolerancia', 'Calibradores, micrómetros, indicadores y palpadores. Somos distribuidores autorizados de Mahr.', 'Cotizar instrumentos'],
-  calibracion: ['Calibración o reparación', 'Vuelva a confiar en sus mediciones', 'Diagnóstico, reparación y calibración con certificado, a través de laboratorios acreditados.', 'Cotizar calibración'],
-  motores: ['Motores electromecánicos', 'Su motor de regreso a la línea', 'Evaluación, mantenimiento preventivo y correctivo, reparación de componentes y pruebas de funcionamiento.', 'Cotizar reparación de motor'],
+  corte: { n: 'Herramienta de corte', q1: '¿Qué le pasa a su herramienta?', q2: '¿Qué material corta?', c: ['Acero', 'Acero inoxidable', 'Aluminio', 'Otro material'], s: [
+    ['desgaste', 'El filo se gasta rápido', ['Velocidad o avance por ajustar', 'Recubrimiento o geometría poco adecuados para el material', 'Refrigeración insuficiente']],
+    ['vibra', 'Vibra al cortar', ['Demasiado voladizo', 'Juego en la sujeción o el cono', 'Filo gastado o parámetros por ajustar']],
+    ['acabado', 'Deja mal acabado', ['Filo gastado o con material adherido', 'Avance demasiado alto', 'La herramienta no gira centrada']]], sig: 'Un técnico revisa su aplicación y le recomienda una opción para probar en su máquina.' },
+  medicion: { n: 'Instrumentos de medición', q1: '¿Qué necesita medir?', q2: '¿Qué tolerancia maneja?', c: ['± 0.1 mm', '± 0.02 mm', '± 0.005 mm', 'No lo sé'], s: [
+    ['exterior', 'Un diámetro o espesor', ['Calibrador digital', 'Micrómetro de exteriores', 'Micrómetro de alta resolución, verificado con patrones']],
+    ['interior', 'Un barreno', ['Calibrador digital con puntas para interiores', 'Micrómetro o medidor de interiores', 'Medidor de tres contactos con anillo patrón']],
+    ['comparar', 'Variación contra un patrón', ['Indicador de carátula con base', 'Indicador de lectura fina con base rígida', 'Indicador digital de 0.001 mm con bloques patrón']]], sig: 'Confirmamos el rango, el modelo y la disponibilidad antes de cotizar.' },
+  calibracion: { n: 'Calibración o reparación', q1: '¿Qué pasa con su instrumento?', q2: '¿Qué instrumento es?', c: ['Calibrador', 'Micrómetro', 'Indicador', 'Otro'], s: [
+    ['cero', 'No regresa a cero', ['Suciedad en guías o caras de contacto', 'Desgaste por uso', 'Mecanismo o referencia fuera de ajuste']],
+    ['golpe', 'Se cayó o recibió un golpe', ['Caras de contacto desalineadas', 'Mecanismo interno dañado', 'Pérdida de ajuste, aunque se vea bien']],
+    ['certificado', 'Venció su certificado', ['Marca, modelo y número de serie', 'Rango y puntos que necesita calibrar', 'Requisitos de su auditoría o cliente'], 'Tenga a la mano']], sig: 'Hacemos el diagnóstico y gestionamos la calibración con laboratorios acreditados.' },
+  motores: { n: 'Motores electromecánicos', q1: '¿Qué le pasa a su motor?', q2: '¿Qué potencia tiene?', c: ['Hasta 5 HP', '5 a 25 HP', 'Más de 25 HP', 'No lo sé'], s: [
+    ['calor', 'Se calienta demasiado', ['Ventilación obstruida', 'Sobrecarga o voltaje desbalanceado', 'Rodamientos con fricción']],
+    ['ruido', 'Hace ruido o vibra', ['Rodamientos gastados', 'Eje desalineado', 'Base o acoplamiento flojos']],
+    ['parado', 'No arranca', ['Falla en alimentación o conexiones', 'Devanado dañado', 'Eje o carga bloqueados']]], sig: 'Evaluamos el motor antes de proponer la reparación. No lo abra ni lo revise conectado.' },
 };
 const MAR = { 'Medición': ['Instrumentos de medición', 'Mahr', 'Mitutoyo', 'Renishaw', 'Bowers', 'Sylvac', 'Vermont Gage'], 'Corte y sujeción': ['Herramienta de corte', 'ZCC', 'OSG Royco', 'SGS', 'TMX', 'Toolmex'], 'Abrasivos': ['Abrasivos', 'Austromex', 'Norton'], 'Herramienta manual': ['Herramienta manual', 'Urrea', 'Snap-on'] };
-$('#lista').innerHTML = Object.entries(MAR).map(([k, [n, ...v]]) => `<div class="fila"><h3>${k}</h3><div>${v.map(b => `<button class="marca" data-n="${n}" data-m="${b}" aria-label="Cotizar ${b}">${b}${b === 'Mahr' ? '<small>Distribuidor autorizado</small>' : ''}</button>`).join('')}</div></div>`).join('');
+$('#lista').innerHTML = Object.entries(MAR).map(([k, [n, ...v]]) => `<div class="fila"><h3>${k}</h3><div>${v.map(b => `<button class="marca" data-n="${n}" data-m="${b}" aria-pressed="false">${b}${b === 'Mahr' ? '<small>Distribuidor autorizado</small>' : ''}</button>`).join('')}</div></div>`).join('');
 $('#busca').addEventListener('input', e => { const q = e.target.value.trim().toLowerCase(); $$('.marca').forEach(b => b.hidden = !b.dataset.m.toLowerCase().includes(q)); $$('.fila').forEach(r => r.hidden = ![...r.querySelectorAll('.marca')].some(b => !b.hidden)); $('#nada').hidden = $$('.marca').some(b => !b.hidden); ScrollTrigger.refresh(); });
 let lenis; const ir = t => { const e = $(t); lenis ? lenis.scrollTo(e, { offset: /^(inicio|necesidad)$/.test(e.id) ? 0 : -84, duration: 1.3 }) : e.scrollIntoView(); };
 document.addEventListener('click', e => {
   const b = e.target.closest('[data-n]');
-  if (b) { f.necesidad.value = b.dataset.n; if (b.dataset.m) f.parte.value = b.dataset.m; else if (b.dataset.n === 'Otra marca') f.parte.value = $('#busca').value; ir('#cotizar'); }
+  if (b) { const m = b.dataset.m; if (m) { const id = 'marca-' + m; pedido.some(x => x.id === id) ? quitar(id) : agregar(id, m, 'Marca, ' + b.dataset.n.toLowerCase()); } else { b.dataset.n === 'Otra marca' ? agregar('otra', $('#busca').value.trim() || 'Otra marca', 'Marca por confirmar') : agregar('serv-' + b.dataset.n, b.dataset.n, 'Solicitud general'); ir('#cotizar'); } }
   const a = e.target.closest('a[href^="#"]'); if (a && lenis) { e.preventDefault(); ir(a.getAttribute('href')); }
 });
-f.addEventListener('submit', e => { e.preventDefault(); const d = new FormData(f), v = k => d.get(k) || 'Sin especificar', s = $('#sal'); s.textContent = `Así llegaría la solicitud al vendedor (demo, no se envió nada):\n\n${d.get('nombre')}${d.get('empresa') ? ', ' + d.get('empresa') : ''}\nContacto: ${v('contacto')}\nNecesita: ${v('necesidad')}\nMarca o parte: ${v('parte')}\nMedida: ${v('medida')}\nCantidad: ${v('cantidad')}\nDetalles: ${v('detalle')}`; s.hidden = false; ScrollTrigger.refresh(); });
+f.addEventListener('submit', e => { e.preventDefault(); const d = new FormData(f), v = k => d.get(k) || 'Sin especificar', s = $('#sal'); s.textContent = `Así llegaría la solicitud al vendedor (demo, no se envió nada):\n\n${d.get('nombre')}${d.get('empresa') ? ', ' + d.get('empresa') : ''}\nContacto: ${v('contacto')}\n\n${pedido.length ? pedido.map((x, i) => `${i + 1}. ${x.t}. ${x.d}`).join('\n') : `Necesita: ${v('necesidad')}\nMarca o parte: ${v('parte')}\nMedida: ${v('medida')}`}\n\nPara cuándo: ${v('urgencia')}\nCantidad: ${v('cantidad')}\nDetalles: ${v('detalle')}`; s.hidden = false; ScrollTrigger.refresh(); });
 
 // ---------- Lectura del calibrador
-const PZ = { fresa: ['Fresa', 20], broca: ['Broca', 12.5], barra: ['Barra', 32] };
-const S = { mm: 52, ex: 0, px: 0, py: 0, giro: 0, uso: false }; let pz = 'fresa', nec = 'medicion', escena;
-const medir = v => { S.mm = Math.min(80, Math.max(PZ[pz][1], v)); const s = S.mm.toFixed(2), toca = S.mm - PZ[pz][1] < .005; $('#num').textContent = s; $('#rango').value = S.mm; $('#rango').setAttribute('aria-valuetext', s + ' milímetros'); const t = toca ? `Contacto: ${PZ[pz][0].toLowerCase()} de ${s} mm` : 'Cierre la mordaza hasta tocar la pieza'; if ($('#estado').textContent !== t) $('#estado').textContent = t; $('#lectura').classList.toggle('toca', toca); };
-const cerrar = (de, dur = 1.5) => { gsap.killTweensOf(S, 'mm'); if (quieto) return medir(0); S.mm = de; gsap.to(S, { mm: PZ[pz][1], duration: dur, ease: 'power2.inOut', onUpdate: () => medir(S.mm) }); };
+const PZ = { fresa: ['Fresa', 20], broca: ['Broca', 12.5], barra: ['Barra', 32], buje: ['Buje', 28] };
+const S = { mm: 52, ex: 0, px: 0, py: 0, giro: 0, uso: false }; let pz = 'fresa', nec = 'corte', escena;
+const medir = v => { const dentro = pz === 'buje'; S.mm = dentro ? Math.max(0, Math.min(PZ[pz][1], v)) : Math.min(80, Math.max(PZ[pz][1], v)); const s = S.mm.toFixed(2), toca = Math.abs(S.mm - PZ[pz][1]) < .005; $('#num').textContent = s; $('#rango').value = S.mm; $('#rango').setAttribute('aria-valuetext', s + ' milímetros'); const t = toca ? `Contacto: ${PZ[pz][0].toLowerCase()} de ${s} mm` : 'Cierre la mordaza hasta tocar la pieza'; if ($('#estado').textContent !== t) $('#estado').textContent = t; $('#lectura').classList.toggle('toca', toca); };
+const cerrar = (de, dur = 1.5) => { gsap.killTweensOf(S, 'mm'); if (quieto) return medir(PZ[pz][1]); S.mm = de; gsap.to(S, { mm: PZ[pz][1], duration: dur, ease: 'power2.inOut', onUpdate: () => medir(S.mm) }); };
 const usar = () => { gsap.killTweensOf(S, 'mm'); S.uso = true; };
 $('#rango').addEventListener('input', e => { usar(); medir(+e.target.value); });
-$$('[data-pz]').forEach(b => b.addEventListener('click', () => { usar(); pz = b.dataset.pz; $$('[data-pz]').forEach(x => x.setAttribute('aria-pressed', x === b)); escena?.poner(pz); cerrar(PZ[pz][1] + 18, 1); }));
-$('#usar').addEventListener('click', () => { f.necesidad.value = pz === 'barra' ? 'Instrumentos de medición' : 'Herramienta de corte'; f.medida.value = `${PZ[pz][0]}, ${S.mm.toFixed(2)} mm`; ir('#cotizar'); });
+const poner = k => { if (pz === k) return; usar(); pz = k; $$('[data-pz]').forEach(x => x.setAttribute('aria-pressed', x.dataset.pz === k)); escena?.poner(k); cerrar(k === 'buje' ? 8 : PZ[k][1] + 18, 1); };
+$$('[data-pz]').forEach(b => b.addEventListener('click', () => poner(b.dataset.pz)));
+$('#usar').addEventListener('click', () => { agregar('medida-' + pz, `${PZ[pz][0]} de ${S.mm.toFixed(2)} mm`, 'Medida con el calibrador de la página'); ir('#cotizar'); });
 
-// ---------- Necesidades (pestañas con teclado)
-const elegir = (k, foco) => { nec = k; $$('[role=tab]').forEach(t => { const on = t.dataset.k === k; t.setAttribute('aria-selected', on); t.tabIndex = on ? 0 : -1; if (on && foco) t.focus(); }); const [n, h, p, c] = NEC[k]; $('#nh').textContent = h; $('#np').textContent = p; $('#nc').textContent = c; $('#nc').dataset.n = n; $('#panel').setAttribute('aria-labelledby', 't-' + k); escena?.ver(k); };
+// ---------- Diagnóstico en tres toques
+const DG = Object.fromEntries(Object.keys(NEC).map(k => [k, { s: null, c: null }]));
+const el = (t, c, x) => { const e = document.createElement(t); if (c) e.className = c; if (x) e.textContent = x; return e; };
+const efecto = () => { const s = DG[nec].s; const id = s === null ? null : NEC[nec].s[s][0]; if (nec === 'medicion') poner(id === 'interior' ? 'buje' : 'barra'); escena?.fx(id); escena?.ver(id === 'comparar' ? 'calibracion' : id === 'acabado' ? 'acabado' : id === 'interior' ? 'interior' : nec); };
+const dibujar = foco => {
+  const N = NEC[nec], d = DG[nec], p = $('#panel'), paso = d.s === null ? 1 : d.c === null ? 2 : 3, cab = el('div', 'cab'); cab.append(el('span', '', `Paso ${paso} de 3`));
+  if (paso > 1) { const a = el('button', 'lk', paso === 3 ? 'Cambiar respuesta' : 'Atrás'); a.onclick = () => { paso === 3 ? d.c = null : d.s = null; efecto(); dibujar(true); }; cab.append(a); }
+  const h = el('h3'); h.tabIndex = -1; const x = [cab, h];
+  if (paso < 3) { h.textContent = paso === 1 ? N.q1 : N.q2; const o = el('div', paso === 1 ? 'ops' : 'ops dosc'); (paso === 1 ? N.s.map(s => s[1]) : N.c).forEach((t, i) => { const b = el('button', 'op', t); b.onclick = () => { paso === 1 ? d.s = i : d.c = i; if (paso === 1) efecto(); dibujar(true); }; o.append(b); }); x.push(o); }
+  else {
+    const s = N.s[d.s], med = nec === 'medicion', cond = N.c[d.c]; x.push(el('p', 'resumen', `${s[1]}. ${cond}.`));
+    if (med) { h.textContent = d.c === 3 ? 'Definamos primero su tolerancia' : s[2][d.c]; x.push(el('p', '', d.c === 3 ? 'Con el plano o una pieza de muestra, un técnico le ayuda a elegir el instrumento.' : 'Es un punto de partida según lo que necesita medir y su tolerancia.')); }
+    else { h.textContent = s[3] || 'Posibles causas por revisar'; const u = el('ul'); s[2].forEach(t => u.append(el('li', '', t))); x.push(u); }
+    x.push(el('p', 'sig', N.sig)); const ac = el('div', 'acc'), a = el('button', 'btn', 'Agregar a mi solicitud'), c = el('button', 'lk', 'Cotizar ahora');
+    const add = () => agregar('diag-' + nec, N.n, `${s[1]}. ${cond}.` + (med && d.c < 3 ? ` Sugerido: ${s[2][d.c].toLowerCase()}.` : '')); a.onclick = () => { add(); a.textContent = 'Agregado'; setTimeout(() => a.textContent = 'Agregar a mi solicitud', 2000); }; c.onclick = () => { add(); ir('#cotizar'); }; ac.append(a, c); x.push(ac);
+  }
+  p.replaceChildren(...x); if (foco) h.focus({ preventScroll: true });
+};
+const elegir = (k, foco) => { nec = k; $$('[role=tab]').forEach(t => { const on = t.dataset.k === k; t.setAttribute('aria-selected', on); t.tabIndex = on ? 0 : -1; if (on && foco) t.focus(); }); $('#panel').setAttribute('aria-labelledby', 't-' + k); dibujar(); efecto(); };
+$$('[data-giro]').forEach(b => b.addEventListener('click', () => escena?.girar(+b.dataset.giro)));
 $$('[role=tab]').forEach(t => { t.addEventListener('click', () => elegir(t.dataset.k)); t.addEventListener('keydown', e => { const l = Object.keys(NEC), i = l.indexOf(t.dataset.k), d = { ArrowDown: 1, ArrowRight: 1, ArrowUp: -1, ArrowLeft: -1 }[e.key]; if (d) { e.preventDefault(); elegir(l[(i + d + l.length) % l.length], true); } }); });
 
 // ---------- Escena
@@ -59,51 +108,59 @@ function montar() {
     corte: { p: [X.cor - 15, 9, 27], t: [X.cor, .5, 0], d: [.2, 0], mp: [X.cor - 38, 23, 79], mt: [X.cor, 1.2, 0], md: [0, .15] },
     calibracion: { p: [X.ind - 9, 3, 22], t: [X.ind, -.4, 0], d: [.2, 0], mp: [X.ind - 18, 7, 51], mt: [X.ind, -.9, 0], md: [0, .15] },
     motores: { p: [X.mot + 13, 6, 22], t: [X.mot, -2.5, 0], d: [.2, 0], mp: [X.mot + 26, 14, 50], mt: [X.mot + .6, -2.8, 0], md: [0, .17] },
+    acabado: { p: [X.cor - 13, 19, 20], t: [X.cor, -1.6, 0], d: [.2, 0], mp: [X.cor - 25, 42, 50], mt: [X.cor, -.6, 0], md: [0, .16] },
+    interior: { p: [-4, 9, 17], t: [3.4, 3.4, 0], d: [.2, 0], mp: [-7, 18, 46], mt: [4.6, 1.6, 0], md: [0, .15] },
     dentro: { p: [X.ind - 22, 6, 17], t: [X.ind, -.6, 0], d: [.13, -.02], mp: [X.ind - 45, 12, 34], mt: [X.ind, -.6, 0], md: [0, .15] },
   };
   const K = { x: 0, y: 0, z: 30, tx: 0, ty: 0, tz: 0, dx: 0, dy: 0 }; let W, H, vista = 'inicio', movil;
+  const ACT = { inicio: 'cal', medicion: 'cal', interior: 'cal', corte: 'cor', acabado: 'cor', calibracion: 'ind', dentro: 'ind', motores: 'mot' }, G = { x: 0, y: 0 };
+  const FX = { desgaste: 0, vibra: 0, acabado: 0, cero: 0, golpe: 0, certificado: 0, calor: 0, ruido: 0, parado: 0 }; const fx = id => gsap.to(FX, { ...Object.fromEntries(Object.keys(FX).map(k => [k, k === id ? 1 : 0])), duration: quieto ? 0 : .7, ease: 'power2.out', overwrite: true });
+  const lim = v => ACT[vista] === 'cal' ? T.MathUtils.clamp(v, -.6, .6) : v, girar = d => { gsap.killTweensOf(G); gsap.to(G, { y: lim(G.y + d * .6), duration: quieto ? 0 : .6, ease: 'power3.out' }); };
   const dest = n => { const v = V[n], [p, t, d] = movil ? [v.mp, v.mt, v.md] : [v.p, v.t, v.d]; return { x: p[0], y: p[1], z: p[2], tx: t[0], ty: t[1], tz: t[2], dx: d[0], dy: d[1] }; };
-  const ver = (n, ya) => { vista = n; gsap.to(K, { ...dest(n), duration: ya || quieto ? 0 : 1.35, ease: 'power3.inOut', overwrite: true }); sucio = true; };
+  const ver = (n, ya) => { if (ACT[n] !== ACT[vista]) { gsap.killTweensOf(G); gsap.to(G, { x: 0, y: 0, duration: quieto ? 0 : .8 }); } vista = n; gsap.to(K, { ...dest(n), duration: ya || quieto ? 0 : 1.35, ease: 'power3.inOut', overwrite: true }); sucio = true; };
   let dpr = Math.min(devicePixelRatio, cel ? 1.6 : 1.75), sucio = true;
   const medida = () => { W = innerWidth; H = lz.clientHeight; movil = W < 900 || W / H < 1; R.setPixelRatio(dpr); R.setSize(W, H, false); C.aspect = W / H; ver(vista, true); };
   medida(); let aw = W; addEventListener('resize', () => { if (innerWidth !== aw || !matchMedia('(pointer:coarse)').matches) { aw = innerWidth; medida(); } });
 
   // Arrastrar la mordaza
-  const rc = new T.Raycaster(), P = new T.Vector2(), pl = new T.Plane(), pt = new T.Vector3(), nm = new T.Vector3(); let arr = null;
+  const rc = new T.Raycaster(), P = new T.Vector2(), pl = new T.Plane(), pt = new T.Vector3(), nm = new T.Vector3(); let arr = null, rot = null;
   const punto = e => { P.set(e.clientX / W * 2 - 1, -(e.clientY / H) * 2 + 1); rc.setFromCamera(P, C); };
   const local = () => { nm.set(0, 0, 1).applyQuaternion(cal.g.quaternion); pl.setFromNormalAndCoplanarPoint(nm, cal.g.position); return rc.ray.intersectPlane(pl, pt) ? cal.g.worldToLocal(pt.clone()).x : null; };
-  const sobre = e => { punto(e); return (vista === 'inicio' || vista === 'medicion') && rc.intersectObject(cal.movil, true).length > 0; };
-  lz.addEventListener('pointerdown', e => { if (!sobre(e)) return; const x = local(); if (x === null) return; usar(); arr = { x, mm: S.mm }; lz.setPointerCapture(e.pointerId); lz.style.cursor = 'grabbing'; });
-  lz.addEventListener('pointermove', e => { if (arr) { punto(e); const x = local(); if (x !== null) medir(arr.mm + (x - arr.x) * 10); } else if (e.pointerType === 'mouse') lz.style.cursor = sobre(e) ? 'grab' : ''; });
-  ['pointerup', 'pointercancel'].forEach(n => lz.addEventListener(n, () => { arr = null; lz.style.cursor = ''; }));
+  const sobre = e => { punto(e); return ACT[vista] === 'cal' && rc.intersectObject(cal.movil, true).length > 0; };
+  lz.addEventListener('pointerdown', e => { if (!sobre(e)) { gsap.killTweensOf(G); rot = { x: e.clientX, y: e.clientY, gx: G.x, gy: G.y, v: 0 }; lz.setPointerCapture(e.pointerId); lz.style.cursor = 'grabbing'; return; } const x = local(); if (x === null) return; usar(); arr = { x, mm: S.mm }; lz.setPointerCapture(e.pointerId); lz.style.cursor = 'grabbing'; });
+  lz.addEventListener('pointermove', e => { if (rot) { const y = lim(rot.gy + (e.clientX - rot.x) * .008); rot.v = y - G.y; G.y = y; if (e.pointerType === 'mouse') G.x = T.MathUtils.clamp(rot.gx + (e.clientY - rot.y) * .005, -.45, .45); } else if (arr) { punto(e); const x = local(); if (x !== null) medir(arr.mm + (x - arr.x) * 10); } else if (e.pointerType === 'mouse') lz.style.cursor = sobre(e) ? 'ew-resize' : 'grab'; });
+  ['pointerup', 'pointercancel'].forEach(n => lz.addEventListener(n, () => { if (rot && !quieto && Math.abs(rot.v) > .004) gsap.to(G, { y: lim(G.y + rot.v * 9), duration: .9, ease: 'power3.out' }); arr = rot = null; lz.style.cursor = ''; }));
   if (!quieto && matchMedia('(pointer:fine)').matches) addEventListener('pointermove', e => gsap.to(S, { px: e.clientX / innerWidth - .5, py: e.clientY / innerHeight - .5, duration: .9, ease: 'power2.out', overwrite: 'auto' }));
 
   // Etiquetas unidas a las piezas
   const et = $$('[data-parte]').map(el => { const o = new T.Object3D(); const [n, x, y] = el.dataset.parte.split(','); o.position.set(+x, +y, 0); ind.P[n].add(o); return { el, o }; }), q = new T.Vector3();
-  let visible = true, lento = 0, n = 0; new IntersectionObserver(([e]) => { visible = e.isIntersecting; lz.style.visibility = visible ? '' : 'hidden'; }).observe($('#escenario'));
+  const rojo = new T.Color('#d2331c'); let ang = 0, visible = true, lento = 0, n = 0; new IntersectionObserver(([e]) => { visible = e.isIntersecting; lz.style.visibility = visible ? '' : 'hidden'; }).observe($('#escenario'));
   const cuadro = (t, dt) => {
     if (!visible) return; const s = quieto ? 0 : t;
     cal.movil.position.x = S.mm / 10; cal.rueda.rotation.y = -S.mm * .24; cal.leer(S.mm);
-    cal.g.rotation.set(S.py * .1, -.1 + S.px * .16, -.035 + Math.sin(s * .6) * .008); cal.g.position.y = 2.6 + Math.sin(s * .8) * .1;
-    cor.giro.rotation.y = -s * 1.5; cor.g.rotation.y = S.px * .2; mot.eje.rotation.x = s * 2.4; mot.g.rotation.y = S.px * .2;
-    ind.separar(S.ex); ind.g.rotation.set(S.py * .1, S.px * .14, 0); ind.ag.rotation.z = -.9 + Math.sin(s * .9) * .55; ind.gs.forEach(g => g.rotation.z = Math.sin(s * .9) * g.userData.v * .7);
+    const gi = n => ACT[vista] === n ? G : { x: 0, y: 0 }, tm = quieto ? 0 : 1, gc = gi('cal'), gr = gi('cor'), gn = gi('ind'), gm = gi('mot');
+    cal.g.rotation.set(S.py * .1 + gc.x, -.1 + S.px * .16 + gc.y, -.035 + Math.sin(s * .6) * .008); cal.g.position.y = 2.6 + Math.sin(s * .8) * .1;
+    cor.giro.rotation.y = -s * 1.5; cor.g.rotation.set(gr.x, S.px * .2 + gr.y, 0); cor.giro.position.x = Math.sin(s * 74) * .07 * FX.vibra; cor.giro.rotation.z = Math.sin(s * 61) * .012 * FX.vibra; cor.desgaste(FX.desgaste); cor.marcas.visible = FX.acabado > .02; cor.marcas.scale.set(1, 1, Math.max(.01, FX.acabado));
+    ang += tm * dt * .0024 * (1 - FX.parado); mot.eje.rotation.x = ang; mot.g.rotation.set(gm.x, S.px * .2 + gm.y, 0); mot.cuerpo.position.y = Math.sin(s * 68) * .035 * FX.ruido; const lat = .55 + Math.sin(s * 3) * .2; for (const k in mot.Z) { mot.Z[k].emissiveIntensity = FX[k] * lat * .55; mot.Z[k].color.lerpColors(mot.Z[k].userData.base, rojo, FX[k]); }
+    ind.separar(S.ex); ind.g.rotation.set(S.py * .1 + gn.x, S.px * .14 + gn.y, -.1 * FX.golpe); const lib = 1 - Math.max(FX.cero, FX.golpe, FX.certificado); ind.ag.rotation.z = (-.9 + Math.sin(s * .9) * .55) * lib + FX.cero * (-.42 + Math.sin(s * 9) * .012) + FX.golpe * (.75 + Math.sin(s * 31) * .02); ind.P.bisel.rotation.set(.05 * FX.golpe, .13 * FX.golpe, 0); ind.P.cristal.rotation.y = .13 * FX.golpe; ind.gs.forEach(g => g.rotation.z = Math.sin(s * .9) * g.userData.v * .7);
     C.position.set(K.x, K.y, K.z); C.setViewOffset(W, H, -K.dx * W, K.dy * H, W, H); C.lookAt(K.tx, K.ty, K.tz); sol.target.position.set(K.tx, 0, 0); sol.position.set(K.tx - 11, 24, 16); R.render(E, C);
     et.forEach(({ el, o }) => { o.getWorldPosition(q).project(C); el.style.transform = `translate(${((q.x + 1) / 2 * W).toFixed(1)}px,${((1 - q.y) / 2 * H).toFixed(1)}px)`; });
     // Si el equipo va lento, baja la resolución una sola vez
     if (n++ > 40 && dpr > 1) { lento = lento * .95 + dt * .05; if (lento > 30) { dpr = 1; R.setPixelRatio(1); R.setSize(W, H, false); } }
   };
   gsap.ticker.add(cuadro); lz.addEventListener('webglcontextlost', e => { e.preventDefault(); gsap.ticker.remove(cuadro); document.documentElement.classList.add('sin3d'); });
-  return { ver, foto: () => { R.render(E, C); return lz.toDataURL('image/webp', .9); }, poner: k => Object.entries(piezas).forEach(([n, o]) => o.visible = n === k), R, E, C, info: () => ({ dpr, llamadas: R.info.render.calls, tri: R.info.render.triangles, vista }) };
+  return { ver, fx, girar, G, FX, foto: () => { R.render(E, C); return lz.toDataURL('image/webp', .9); }, poner: k => Object.entries(piezas).forEach(([n, o]) => o.visible = n === k), R, E, C, info: () => ({ dpr, llamadas: R.info.render.calls, tri: R.info.render.triangles, vista }) };
 }
 
+dibujar(); pintar();
 (async () => {
   try { await Promise.all([document.fonts.load('700 40px Archivo'), document.fonts.load('400 16px Instrument')]); } catch {}
   escena = montar(); document.documentElement.classList.add('listo'); window.__silva = { escena, S };
   medir(S.mm); cerrar(52, 2);
   if (!quieto) { lenis = new Lenis(); lenis.on('scroll', ScrollTrigger.update); gsap.ticker.add(t => lenis.raf(t * 1000)); gsap.ticker.lagSmoothing(0); }
   const tx = $$('.paso'), fase = p => { const i = p < .22 ? 0 : p < .72 ? 1 : 2; tx.forEach((x, j) => x.classList.toggle('on', j === i)); $('#dentro').classList.toggle('abierto', S.ex > .72); };
-  ScrollTrigger.create({ trigger: '#necesidad', start: 'top 55%', onEnter: () => escena?.ver(nec), onLeaveBack: () => escena?.ver('inicio') });
-  ScrollTrigger.create({ trigger: '#dentro', start: 'top 50%', onEnter: () => escena?.ver('dentro'), onLeaveBack: () => escena?.ver(nec) });
+  ScrollTrigger.create({ trigger: '#necesidad', start: 'top 55%', onEnter: () => efecto(), onLeaveBack: () => { escena?.fx(null); escena?.ver('inicio'); if (pz === 'buje') poner('fresa'); } });
+  ScrollTrigger.create({ trigger: '#dentro', start: 'top 50%', onEnter: () => { escena?.fx(null); escena?.ver('dentro'); }, onLeaveBack: () => efecto() });
   if (quieto || !escena) { document.documentElement.classList.add('fijo3d'); S.ex = 1; $('#dentro').classList.add('abierto'); return; }
   gsap.timeline({ scrollTrigger: { trigger: '#dentro', start: 'top top', end: 'bottom bottom', scrub: .5, onUpdate: t => fase(t.progress) }, onUpdate() { fase(this.progress()); } }).to(S, { ex: 1, duration: 4, ease: 'power1.inOut' }, 1).to(S, { ex: 0, duration: 2.4, ease: 'power2.inOut' }, 7).to({}, { duration: .6 });
   gsap.to('.titular', { yPercent: -28, opacity: 0, ease: 'none', scrollTrigger: { trigger: '#inicio', start: '25% top', end: '85% top', scrub: true } });
