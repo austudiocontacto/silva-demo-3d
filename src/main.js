@@ -15,7 +15,6 @@ const pintar = () => {
   const n = pedido.length;
   $$('[data-pedido]').forEach(ul => ul.replaceChildren(...pedido.map(x => { const li = document.createElement('li'), d = document.createElement('div'), b = document.createElement('b'), s = document.createElement('span'), q = document.createElement('button'); b.textContent = x.t; s.textContent = x.d; q.textContent = 'Quitar'; q.type = 'button'; q.className = 'lk'; q.setAttribute('aria-label', 'Quitar ' + x.t); q.onclick = () => { quitar(x.id); ($('#hoja').open ? $('#hoja .cerrar') : $('#otra')).focus(); }; d.append(b, s); li.append(d, q); return li; })));
   $('#abrir').textContent = n ? `Mi solicitud (${n})` : 'Solicitar cotización'; $('#lleno').hidden = !n; $('#manual').hidden = !!n; $('#manual').disabled = !!n;
-  $$('.marca').forEach(b => b.setAttribute('aria-pressed', pedido.some(x => x.id === 'marca-' + b.dataset.m)));
   if (!n && $('#hoja').open) $('#hoja').close(); ScrollTrigger.refresh();
 };
 const avisar = t => { const a = $('#aviso'); a.textContent = t; a.classList.add('on'); clearTimeout(avisoT); avisoT = setTimeout(() => a.classList.remove('on'), 2600); };
@@ -46,21 +45,48 @@ const NEC = {
     ['ruido', 'Hace ruido o vibra', ['Rodamientos gastados', 'Eje desalineado', 'Base o acoplamiento flojos']],
     ['parado', 'No arranca', ['Falla en alimentación o conexiones', 'Devanado dañado', 'Eje o carga bloqueados']]], sig: 'Evaluamos el motor antes de proponer la reparación. No lo abra ni lo revise conectado.' },
 };
-const MAR = { 'Medición': ['Instrumentos de medición', 'Mahr', 'Mitutoyo', 'Renishaw', 'Bowers', 'Sylvac', 'Vermont Gage'], 'Corte y sujeción': ['Herramienta de corte', 'ZCC', 'OSG Royco', 'SGS', 'TMX', 'Toolmex'], 'Abrasivos': ['Abrasivos', 'Austromex', 'Norton'], 'Herramienta manual': ['Herramienta manual', 'Urrea', 'Snap-on'] };
-// Páginas oficiales de catálogos (revisadas el 26 de diciembre de 2026). Mahr y Norton: por confirmar.
-const CAT = {
-  Mitutoyo: 'https://heyzine.com/flip-book/ee5b1e3d8c.html', Renishaw: 'https://www.renishaw.com/resourcecentre/en/details/--84826',
-  Bowers: 'https://www.bowersgroup.co.uk/row/downloads-resources', Sylvac: 'https://www.sylvac.ch/catalogues-download/', 'Vermont Gage': 'https://www.vermontgage.com/product-catalog',
-  ZCC: 'https://www.zccct-europe.com/en/company/media-center/', 'OSG Royco': 'https://www.osgroyco.com.mx/catalogos', SGS: 'https://www.kyocera-sgstool.com/catalogs',
-  TMX: 'https://www.toolmex.com/support/literature', Toolmex: 'https://www.toolmex.com/support/literature', Austromex: 'https://www.austromex.com.mx/multimedia/catalogos',
-  Urrea: 'https://urrea.com/catalogo', 'Snap-on': 'https://viewer.ipaper.io/sna-europe/snap-on-industrial/gcat3-spanish/',
-};
-$('#lista').innerHTML = Object.entries(MAR).map(([k, [n, ...v]]) => `<div class="fila"><h3>${k}</h3><div>${v.map(b => `<span class="mc"><button class="marca" data-n="${n}" data-m="${b}" aria-pressed="false">${b}</button>${CAT[b] ? `<a class="cat" href="${CAT[b]}" target="_blank" rel="noopener noreferrer" aria-label="Ver catálogo de ${b}, abre en otra pestaña">Ver catálogo</a>` : b === 'Mahr' ? '<small>Distribuidor autorizado</small>' : ''}</span>`).join('')}</div></div>`).join('');
-$('#busca').addEventListener('input', e => { const q = e.target.value.trim().toLowerCase(); $$('.marca').forEach(b => b.hidden = b.parentNode.hidden = !b.dataset.m.toLowerCase().includes(q)); $$('.fila').forEach(r => r.hidden = ![...r.querySelectorAll('.marca')].some(b => !b.hidden)); $('#nada').hidden = $$('.marca').some(b => !b.hidden); ScrollTrigger.refresh(); });
+// ---------- Catálogos: enlaces oficiales revisados el 26 de diciembre de 2026. Mahr y Norton, por confirmar.
+const FAM = { med: 'Medición', cor: 'Corte y sujeción', abr: 'Abrasivos', man: 'Herramienta manual' };
+const OSG = 'https://www.osgroyco.com.mx/webpage/views/pdfs/', TM = 'https://www.toolmex.com/customer/docs/', AU = 'https://www.austromex.com.mx/download/';
+const VD = (v, d) => [['Ver', v], ['Descargar', d]], PDF = u => [['Ver o descargar PDF', u]];
+const LIB = [
+  ['Mahr', 'med', 'Instrumentos de medición', 'Distribuidor autorizado'],
+  ['Mitutoyo', 'med', 'Instrumentos de medición', 'Español, 2026', VD('https://heyzine.com/flip-book/ee5b1e3d8c.html', 'https://cdnm.heyzine.com/flip-book/pdf/ee5b1e3d8c6d17f51979105e158635bbd81f2dcc-1.pdf')],
+  ['Renishaw', 'med', 'Puntas y accesorios', 'Inglés, 13 MB', VD('https://www.renishaw.com/resourcecentre/en/details/--84826', 'https://www.renishaw.com/resourcecentre/download?data=116614&lang=en&userLanguage=en')],
+  ['Bowers', 'med', 'Instrumentos de medición', 'Inglés, 75 MB', PDF('https://s3.eu-west-1.amazonaws.com/bowersgroup/assets/supportportal/Export-Catalogue-Web.pdf')],
+  ['Sylvac', 'med', 'Instrumentos digitales', 'Español, 2026, 29 MB', PDF('https://www.sylvac.ch/wp-content/uploads/2026/07/Catalogue_Sylvac_E13.2_2026_ES_compressed.pdf')],
+  ['Vermont Gage', 'med', 'Calibres patrón', 'Inglés, 2027', [['Ver catálogo', 'https://issuu.com/vermontgage/docs/961012027_r0_12-1-26_issuu']]],
+  ['ZCC', 'cor', 'Catálogo general', 'Inglés, 2026, 120 MB', VD('https://www.zccct-europe.com/data/main-catalogue_2026/EN/', 'https://www.zccct-europe.com/wp-content/uploads/2026/07/Main_Catalogue_2026_EN_w.pdf')],
+  ['OSG Royco', 'cor', 'Brocas y fresas', '2025-2026, 90 y 124 MB', [['Brocas', OSG + 'Drilling%202025-2026.pdf'], ['Fresas', OSG + 'Milling%202025-2026.pdf']]],
+  ['SGS', 'cor', 'Carburo sólido', 'Inglés, 2026, 17 MB', VD('https://www.flipsnack.com/kyoceracatalog/sgs-global-catalog-v26-1/full-view.html', 'https://s3.us-west-2.amazonaws.com/catsy.739/SGS_Global_Catalog_v26.1.pdf')],
+  ['TMX', 'cor', 'Sujeción de piezas', 'Inglés, 8 MB', PDF(TM + 'tmxworkholding/TMX_WorkholdingCatalog.pdf')],
+  ['Toolmex', 'cor', 'Herramienta de corte', 'Inglés, 2015, 10 MB', PDF(TM + 'Tooling/2015_TMXCTCatalogIndexableRound_LoRes.pdf')],
+  ['Austromex', 'abr', 'Existencias', 'Español, 2027, 49 MB', VD(AU + 'v/catalogos/Catalogo2027_low.pdf', AU + 'd/catalogos/Catalogo2027_low.pdf')],
+  ['Norton', 'abr', 'Abrasivos', 'Edición por confirmar'],
+  ['Urrea', 'man', 'Catálogo por familias', 'Español, 2026', [['Ver los 16 PDF', 'https://urrea.com/catalogo']]],
+  ['Snap-on', 'man', 'Herramienta profesional', 'PDF en inglés, 157 MB', VD('https://viewer.ipaper.io/sna-europe/snap-on-industrial/gcat3-spanish/', 'https://public.snapon.com/PDFCatalog/1500_US-Full_PDF.pdf')],
+];
+const fuera = 'target="_blank" rel="noopener noreferrer"';
+$('#lista').innerHTML = LIB.map(([m, k, t, d, l]) => { const cara = `<span class="hoja" aria-hidden="true"></span><span class="tapa"><b>${m}</b><span>${t}</span></span>`;
+  return `<li data-m="${m}" data-k="${k}"><div class="ej ${k}">${l ? `<a class="libro" href="${l[0][1]}" ${fuera} tabindex="-1" aria-hidden="true">${cara}</a>` : `<div class="libro">${cara}</div>`}<h3>${m}</h3><p>${d}</p><div class="bts">${l ? l.map(([x, u]) => `<a class="bt" href="${u}" ${fuera} aria-label="${x}: ${m}, abre en otra pestaña">${x}</a>`).join('') : `<button class="bt" data-pedir="Catálogo de ${m}">Pedir catálogo</button>`}</div></div></li>`; }).join('');
+$('#fam').innerHTML = [['', 'Todos'], ...Object.entries(FAM)].map(([k, n]) => `<button class="op" data-f="${k}" aria-pressed="${!k}">${n}</button>`).join('');
+let fam = '';
+const filtrar = anim => { const q = $('#busca').value.trim().toLowerCase(), v = $$('#lista li').filter(x => !(x.hidden = !(x.dataset.m.toLowerCase().includes(q) && (!fam || x.dataset.k === fam)))); $('#nada').hidden = v.length > 0; $('#nada button').dataset.pedir = 'Catálogo de ' + ($('#busca').value.trim() || 'otra marca');
+  if (anim && !quieto) gsap.fromTo(v.map(x => x.firstElementChild), { opacity: 0, scale: .94 }, { opacity: 1, scale: 1, duration: .35, stagger: .025, ease: 'power2.out', overwrite: true, clearProps: 'transform,opacity' }); ScrollTrigger.refresh(); };
+$('#busca').addEventListener('input', () => filtrar());
+$$('[data-f]').forEach(b => b.addEventListener('click', () => { fam = b.dataset.f; $$('[data-f]').forEach(x => x.setAttribute('aria-pressed', x === b)); filtrar(true); }));
+
+// ---------- Equipo: la necesidad señala a la persona
+const GEN = { saul: ['Ing. Saúl García Gil', 'Revisa su aplicación y le recomienda qué cotizar.', 'Saúl'], emiliano: ['Ing. Emiliano García Silva', 'Da seguimiento a su solicitud, entrega o reposición.', 'Emiliano'], carolina: ['Lic. Carolina Silva Escoto', 'Atiende proyectos y acuerdos con su empresa.', 'Carolina'] };
+const persona = k => { $$('[data-p]').forEach(b => b.setAttribute('aria-pressed', b.dataset.p === k)); $$('.gente figure').forEach(x => x.classList.toggle('sel', x.dataset.q === k)); const [n, t, c] = GEN[k]; $('#quien b').textContent = n; $('#quien p').textContent = t; const b = $('#quien button'); b.textContent = 'Escribir a ' + c; b.dataset.pedir = 'Atención: ' + n; };
+$$('[data-p]').forEach(b => b.addEventListener('click', () => persona(b.dataset.p))); $$('.gente figure').forEach(x => x.addEventListener('click', () => persona(x.dataset.q))); persona('saul');
+
+// ---------- Cómo trabajamos: la solicitud se llena con cada paso
+const EST = ['Recibida', 'En revisión', 'Cotizada', 'Entregada'];
+const etapa = n => { $$('.pasos li').forEach((x, i) => x.classList.toggle('on', quieto || i === n)); $$('.ficha [data-e]').forEach(x => x.classList.toggle('on', +x.dataset.e <= n)); $('#etapa').textContent = EST[n]; };
 let lenis; const ir = t => { const e = $(t); lenis ? lenis.scrollTo(e, { offset: /^(inicio|necesidad)$/.test(e.id) ? 0 : -84, duration: 1.3 }) : e.scrollIntoView(); };
 document.addEventListener('click', e => {
-  const b = e.target.closest('[data-n]');
-  if (b) { const m = b.dataset.m; if (m) { const id = 'marca-' + m; pedido.some(x => x.id === id) ? quitar(id) : agregar(id, m, 'Marca, ' + b.dataset.n.toLowerCase()); } else { b.dataset.n === 'Otra marca' ? agregar('otra', $('#busca').value.trim() || 'Otra marca', 'Marca por confirmar') : agregar('serv-' + b.dataset.n, b.dataset.n, 'Solicitud general'); ir('#cotizar'); } }
+  const c = e.target.closest('[data-pedir]'); if (c) { const v = f.detalle.value.replace(/^Atención: .*\n?/m, c.dataset.pedir.startsWith('Atención') ? '' : '$&').trim(); if (!v.includes(c.dataset.pedir)) f.detalle.value = (v ? v + '\n' : '') + c.dataset.pedir; ir('#cotizar'); }
   const a = e.target.closest('a[href^="#"]'); if (a && lenis) { e.preventDefault(); ir(a.getAttribute('href')); }
 });
 f.addEventListener('submit', e => { e.preventDefault(); const d = new FormData(f), v = k => d.get(k) || 'Sin especificar', s = $('#sal'); s.textContent = `Así llegaría la solicitud al vendedor (demo, no se envió nada):\n\n${d.get('nombre')}${d.get('empresa') ? ', ' + d.get('empresa') : ''}\nContacto: ${v('contacto')}\n\n${pedido.length ? pedido.map((x, i) => `${i + 1}. ${x.t}. ${x.d}`).join('\n') : `Necesita: ${v('necesidad')}\nMarca o parte: ${v('parte')}\nMedida: ${v('medida')}`}\n\nPara cuándo: ${v('urgencia')}\nCantidad: ${v('cantidad')}\nDetalles: ${v('detalle')}`; s.hidden = false; ScrollTrigger.refresh(); });
@@ -169,8 +195,18 @@ dibujar(); pintar();
   const tx = $$('.paso'), fase = p => { const i = p < .22 ? 0 : p < .72 ? 1 : 2; tx.forEach((x, j) => x.classList.toggle('on', j === i)); $('#dentro').classList.toggle('abierto', S.ex > .72); };
   ScrollTrigger.create({ trigger: '#necesidad', start: 'top 55%', onEnter: () => efecto(), onLeaveBack: () => { escena?.fx(null); escena?.ver('inicio'); if (pz === 'buje') poner('fresa'); } });
   ScrollTrigger.create({ trigger: '#dentro', start: 'top 50%', onEnter: () => { escena?.fx(null); escena?.ver('dentro'); }, onLeaveBack: () => efecto() });
+  etapa(quieto ? 3 : 0);
+  if (!quieto) {
+    const px = (x, de, a, tr) => gsap.fromTo(x, { yPercent: de }, { yPercent: a, ease: 'none', scrollTrigger: { trigger: tr, start: 'top bottom', end: 'bottom top', scrub: true } });
+    const LIN = matchMedia('(max-width:900px)').matches ? '78%' : '62%';
+    $$('.pasos li').forEach((x, i) => ScrollTrigger.create({ trigger: x, start: 'top ' + LIN, end: 'bottom ' + LIN, onEnter: () => etapa(i), onEnterBack: () => etapa(i) }));
+    gsap.fromTo('.avance', { scaleY: 0 }, { scaleY: 1, ease: 'none', scrollTrigger: { trigger: '.pasos', start: 'top ' + LIN, end: 'bottom ' + LIN, scrub: true } });
+    gsap.fromTo('.copia', { yPercent: 7, rotation: 5 }, { yPercent: -5, rotation: -3, ease: 'none', scrollTrigger: { trigger: '.pasos', start: 'top bottom', end: 'bottom top', scrub: true } });
+    px('.regla', 0, -28, '#como');
+    $$('.gente figure').forEach((x, i) => { px(x, [14, 5, 24][i], [-9, -3, -15][i], '.gente'); px(x.querySelector('img'), -5, 5, x); }); px('.telon', 22, -22, '.gente');
+    if (matchMedia('(min-width:1101px)').matches) $$('#lista li').forEach((x, i) => px(x, [2, 7, 4, 9, 3][i % 5], [-2, -7, -4, -9, -3][i % 5], '#lista'));
+  }
   if (quieto || !escena) { document.documentElement.classList.add('fijo3d'); S.ex = 1; $('#dentro').classList.add('abierto'); return; }
   gsap.timeline({ scrollTrigger: { trigger: '#dentro', start: 'top top', end: 'bottom bottom', scrub: .5, onUpdate: t => fase(t.progress) }, onUpdate() { fase(this.progress()); } }).to(S, { ex: 1, duration: 4, ease: 'power1.inOut' }, 1).to(S, { ex: 0, duration: 2.4, ease: 'power2.inOut' }, 7).to({}, { duration: .6 });
   gsap.to('.titular', { yPercent: -28, opacity: 0, ease: 'none', scrollTrigger: { trigger: '#inicio', start: '25% top', end: '85% top', scrub: true } });
-  gsap.utils.toArray('.gente figure').forEach((x, i) => { gsap.fromTo(x, { yPercent: [6, 16, 28][i] }, { yPercent: [-3, -9, -16][i], ease: 'none', scrollTrigger: { trigger: '.gente', start: 'top bottom', end: 'bottom top', scrub: true } }); gsap.fromTo(x.querySelector('img'), { yPercent: -5 }, { yPercent: 5, ease: 'none', scrollTrigger: { trigger: x, start: 'top bottom', end: 'bottom top', scrub: true } }); });
 })();
