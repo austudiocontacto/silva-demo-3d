@@ -1,0 +1,115 @@
+<!DOCTYPE html>
+<html lang="es-MX">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Mida, elija y cotice | Silva Herramientas</title>
+<meta name="description" content="Herramienta de corte, instrumentos de medición, calibración y reparación para plantas de Guadalajara.">
+<meta name="robots" content="noindex">
+<style>
+@font-face{font-family:Archivo;src:url(assets/archivo.woff2) format("woff2");font-weight:400 900;font-stretch:62% 125%}
+@font-face{font-family:Instrument;src:url(assets/instrument.woff2) format("woff2");font-weight:400 700}
+:root{--verde:#119038;--verde-t:#0a6f29;--bosque:#0a3420;--acero:#e3e9e5;--tinta:#13211a;--oro:#e6b740;--gris:#46564e;--m:clamp(18px,4.6vw,72px)}
+*{box-sizing:border-box;margin:0}[hidden]{display:none!important}
+html{scroll-padding-top:90px}
+body{font:400 17px/1.55 Instrument,system-ui,sans-serif;color:var(--tinta);background:#eef2ef;overflow-x:clip}
+img{display:block;max-width:100%}a{color:inherit}button{font:inherit;color:inherit;cursor:pointer}
+h1,h2,h3{font-family:Archivo,sans-serif;font-stretch:86%;font-weight:760;line-height:1.02;letter-spacing:-.022em;text-wrap:balance}
+h1{font-size:clamp(40px,5.3vw,84px)}h2{font-size:clamp(32px,4.2vw,62px)}h3{font-size:clamp(22px,2vw,29px);line-height:1.12}
+:focus-visible{outline:3px solid var(--verde-t);outline-offset:3px}
+.saltar{position:absolute;left:-999px}.saltar:focus{left:12px;top:12px;background:#fff;padding:12px;z-index:99}
+.btn{display:inline-block;font-weight:650;font-size:17px;line-height:1;padding:17px 24px;border:0;border-radius:10px;text-decoration:none;background:var(--oro);color:#211a05;transition:background .15s,transform .15s}
+.btn:hover{background:#f4ca5c}.btn:active{transform:scale(.97)}
+/* Vidrio: solo menú, lectura y panel de opciones */
+.vidrio{background:linear-gradient(135deg,#ffffffd1,#ffffff94);-webkit-backdrop-filter:blur(20px) saturate(1.5);backdrop-filter:blur(20px) saturate(1.5);border:1px solid #ffffffd9;box-shadow:inset 0 1px 0 #fff,0 18px 50px -18px #0a342047}
+@supports not (backdrop-filter:blur(1px)){.vidrio{background:#fffffff2}}
+header.vidrio{background:linear-gradient(135deg,#ffffffeb,#ffffffc9)}header{position:fixed;z-index:20;top:14px;left:var(--m);right:var(--m);display:flex;align-items:center;gap:30px;padding:10px 10px 10px 20px;border-radius:16px}
+header img{height:30px;width:auto}nav{display:flex;gap:28px;margin-left:auto}nav a{text-decoration:none;font-weight:600;padding:8px 0}nav a:hover{text-decoration:underline;text-underline-offset:6px}
+header .btn{padding:14px 18px;font-size:16px}
+
+#escenario{position:relative;background:radial-gradient(90% 70vh at 68% 34vh,#fff,#e6ece8 72%)}
+#lienzo{position:fixed;inset:0;width:100%;height:100lvh;z-index:1;touch-action:pan-y;opacity:0;transition:opacity .7s}.listo #lienzo{opacity:1}
+#escenario section{position:relative;z-index:2;pointer-events:none;padding:0 var(--m)}#escenario :is(button,a,input,.vidrio){pointer-events:auto}
+#inicio{height:100svh;min-height:640px;display:flex;flex-direction:column;justify-content:space-between;padding-top:clamp(104px,14vh,140px)!important;padding-bottom:26px!important}
+.titular{max-width:min(100%,46vw)}.titular p{font-size:clamp(17px,1.4vw,21px);color:var(--gris);margin-top:18px;max-width:25em}.titular h1{max-width:8.4em}
+#lectura{border-radius:20px;padding:18px 22px 20px;width:min(100%,620px);display:grid;grid-template-columns:auto 1fr;gap:6px 26px;align-items:center}
+.num{font:750 clamp(46px,4.8vw,68px)/1 Archivo;font-stretch:80%;font-variant-numeric:tabular-nums;letter-spacing:-.03em;min-width:3.75em;transition:color .2s}.num small{font-size:.38em;letter-spacing:0;margin-left:6px}.toca .num{color:var(--verde-t)}
+#estado{font-weight:600;font-size:16px;line-height:1.3}
+input[type=range]{-webkit-appearance:none;appearance:none;width:100%;height:36px;background:none;padding:0;border:0;cursor:grab}
+input[type=range]::-webkit-slider-runnable-track{height:14px;border-bottom:2px solid var(--tinta);background:repeating-linear-gradient(90deg,var(--tinta) 0 1.5px,transparent 1.5px 2.5%)}
+input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:28px;height:28px;margin-top:-4px;border-radius:8px;background:var(--verde);border:3px solid #fff;box-shadow:0 2px 8px #0a342066}
+input[type=range]::-moz-range-track{height:4px;background:var(--tinta)}input[type=range]::-moz-range-thumb{width:24px;height:24px;border-radius:8px;background:var(--verde);border:3px solid #fff}
+.ctrl{grid-column:1/-1;display:flex;flex-wrap:wrap;gap:8px;align-items:center}.ctrl .btn{margin-left:auto;padding:15px 20px}
+.op{background:#fff;border:1.5px solid #8b9a92;border-radius:10px;padding:10px 15px;font-weight:600;line-height:1.2}.op[aria-pressed=true]{background:var(--bosque);border-color:var(--bosque);color:#fff}
+
+#necesidad{min-height:115svh;display:flex;align-items:center}
+.elige{width:min(100%,520px)}.elige h2{margin-bottom:26px}
+.caja{border-radius:22px;padding:12px}.tabs{display:grid;grid-template-columns:1fr 1fr;gap:6px}
+.tabs button{background:none;border:0;border-radius:13px;padding:15px 16px;text-align:left;font-weight:650;line-height:1.2;min-height:52px}.tabs button:hover{background:#fff}.tabs button[aria-selected=true]{background:var(--bosque);color:#fff}
+#panel{padding:24px 16px 14px;min-height:246px}#panel p{margin:12px 0 22px;color:#33443b}
+
+#dentro{height:360vh}.pin{position:sticky;top:0;height:100svh;display:flex;flex-direction:column;justify-content:center;pointer-events:none}
+.pasos3{display:grid;width:min(100%,410px)}.paso{grid-area:1/1;opacity:0;visibility:hidden;transform:translateY(14px);transition:opacity .3s,transform .3s,visibility .3s}.paso.on{opacity:1;visibility:visible;transform:none}
+.paso h2{font-size:clamp(32px,3.6vw,54px)}.paso p{margin:18px 0 24px;color:#33443b;font-size:19px}
+.et{position:fixed;left:0;top:0;opacity:0;transition:opacity .25s;pointer-events:none;will-change:transform}.abierto .et{opacity:1}
+.et span{position:absolute;bottom:0;left:0;transform:translate(-50%,-34px);white-space:nowrap;font-weight:650;font-size:16px;background:var(--bosque);color:#fff;padding:7px 12px;border-radius:8px}.et:before{content:"";position:absolute;left:0;bottom:0;width:2px;height:36px;background:var(--bosque)}
+.et.ab span{bottom:auto;top:0;transform:translate(-50%,34px)}.et.ab:before{bottom:auto;top:0}
+.sigue{position:absolute;bottom:28px;left:0;font-weight:600;text-underline-offset:5px;padding:10px 0}
+
+.cuerpo{position:relative;z-index:3;background:#fff}
+.cuerpo section{padding:clamp(76px,9vw,140px) var(--m)}
+.m-top{display:flex;flex-wrap:wrap;justify-content:space-between;gap:28px;align-items:end;margin-bottom:44px}.m-top h2{max-width:11em}
+label{font-weight:600}.m-top label{display:grid;gap:8px;width:min(380px,100%)}
+input:not([type=range]),select,textarea{font:400 17px/1.4 Instrument,sans-serif;padding:14px;border:1.5px solid #74847b;border-radius:10px;background:#fff;color:var(--tinta);width:100%}
+.fila{display:grid;grid-template-columns:230px 1fr;gap:24px;padding:22px 0;border-top:1.5px solid #c3cdc7}.fila h3{font-size:20px;padding-top:12px}.fila div{display:flex;flex-wrap:wrap;gap:4px 30px}
+.marca{font:720 clamp(25px,3.1vw,44px)/1.2 Archivo,sans-serif;font-stretch:80%;letter-spacing:-.01em;background:none;border:0;padding:4px 0}.marca:hover{color:var(--verde-t);text-decoration:underline;text-decoration-thickness:3px;text-underline-offset:6px}.marca small{font:600 14px Instrument;letter-spacing:0;color:var(--verde-t);margin-left:8px}
+.lk{background:none;border:0;padding:8px 0;font-weight:650;color:var(--verde-t);text-decoration:underline;text-underline-offset:5px}
+.como{background:var(--acero)}.como ol{list-style:none;padding:0;display:grid;grid-template-columns:repeat(4,1fr);gap:30px;margin-top:52px;counter-reset:p}
+.como li{counter-increment:p}.como li:before{content:counter(p);font:750 60px/1 Archivo;font-stretch:75%;color:var(--verde-t);display:block;margin-bottom:14px}.como li p{color:var(--gris);margin-top:8px}
+#equipo{display:grid;grid-template-columns:1fr 2fr;gap:56px;background:var(--acero);padding-top:20px!important;overflow:clip}#equipo>div:first-child p{color:var(--gris);margin-top:18px}
+.gente{display:grid;grid-template-columns:repeat(3,1fr);gap:20px}.gente figure>div{overflow:hidden;border-radius:14px;aspect-ratio:3/4}.gente img{width:100%;height:112%;margin-top:-6%;object-fit:cover}.gente b{display:block;margin-top:14px;line-height:1.3}.gente span{color:var(--gris);font-size:16px}
+#cotizar{background:var(--bosque);color:#fff;display:grid;grid-template-columns:1fr 1.25fr;gap:clamp(36px,6vw,100px)}#cotizar>div p{color:#d5e3da;margin-top:20px;max-width:28em}address{font-style:normal;margin-top:28px;line-height:1.9}
+form{background:#fff;color:var(--tinta);padding:clamp(22px,3vw,42px);border-radius:20px;display:grid;grid-template-columns:1fr 1fr;gap:20px}form label{display:grid;gap:7px;align-content:start;font-size:16px}.dos{grid-column:1/-1}form .btn{justify-self:start}
+.salida{background:var(--acero);padding:20px;white-space:pre-line;border-radius:12px}
+footer{position:relative;z-index:3;background:#fff;padding:34px var(--m) 42px;display:flex;flex-wrap:wrap;gap:16px 40px;align-items:center;justify-content:space-between;font-size:15px;color:var(--gris)}footer img{height:28px;width:auto}
+.poster{display:none}.sin3d #lienzo{display:none}.sin3d .poster{display:block;position:absolute;right:0;top:0;width:62%;z-index:1}.sin3d .et,.fijo3d .sigue{display:none}
+.fijo3d #dentro{height:auto}.fijo3d .pin{position:relative;height:auto;min-height:100svh}.fijo3d .pasos3{gap:36px}.fijo3d .paso{grid-area:auto;opacity:1;visibility:visible;transform:none;transition:none}.fijo3d .paso h2{font-size:30px}.fijo3d .paso p{margin:10px 0}
+@media(max-width:900px){
+ nav{display:none}header{gap:12px;left:12px;right:12px;padding:8px 8px 8px 16px}header img{height:25px}header .btn{margin-left:auto;padding:14px 14px;font-size:15px}
+ #inicio{padding-top:92px!important;padding-bottom:14px!important}.titular{max-width:none}.titular p{margin-top:12px}
+ #lectura{padding:14px 16px 16px;gap:2px 16px}.num{font-size:42px}.ctrl .btn{margin:4px 0 0;width:100%;text-align:center}.op{flex:1}
+ #necesidad{align-items:stretch;padding-bottom:14px!important;min-height:max(100svh,780px);padding-top:88px!important}.elige{display:flex;flex-direction:column;justify-content:space-between;width:100%}.elige h2{margin-bottom:14px;font-size:30px}#panel{padding:18px 12px 10px;min-height:0}#panel p{margin:8px 0 16px}.tabs button{padding:12px}
+ .pin{justify-content:flex-end;padding-bottom:78px}.paso h2{font-size:32px}.paso p{margin:10px 0 14px;font-size:17px}.sigue{bottom:14px}.et span{font-size:13px;padding:5px 8px}
+ .fila{grid-template-columns:1fr;gap:6px}.fila h3{padding:0}.como ol{grid-template-columns:1fr 1fr}#equipo,#cotizar{grid-template-columns:1fr}.sin3d .poster{width:100%;top:34vh}
+}
+@media(max-width:560px){.como ol,form{grid-template-columns:1fr}.gente{gap:10px}.gente b{font-size:15px}.gente span{font-size:14px}}
+@media(prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+</head>
+<body>
+<a class="saltar" href="#marcas">Saltar la experiencia 3D</a>
+<header class="vidrio"><a href="#inicio" aria-label="Silva Herramientas, inicio"><img src="assets/logo-verde.png" alt="Silva Herramientas" width="700" height="139"></a>
+<nav aria-label="Principal"><a href="#necesidad">Servicios</a><a href="#marcas">Marcas</a><a href="#como">Cómo trabajamos</a><a href="#equipo">Equipo</a></nav><a class="btn" href="#cotizar">Solicitar cotización</a></header>
+<main>
+<div id="escenario"><canvas id="lienzo" aria-hidden="true"></canvas><img class="poster" src="assets/poster.webp" alt="Calibrador digital midiendo una fresa">
+<section id="inicio"><div class="titular"><h1>Herramienta y medición exacta para su planta</h1><p>Vendemos, calibramos y reparamos en Guadalajara. Pruebe el calibrador: su medida pasa directo a la cotización.</p></div>
+<div id="lectura" class="vidrio"><div class="num"><span id="num">52.00</span><small>mm</small></div><div><label id="estado" for="rango" role="status">Cierre la mordaza hasta tocar la pieza</label><input id="rango" type="range" min="0" max="80" step="0.01" value="52"></div>
+<div class="ctrl"><button class="op" data-pz="fresa" aria-pressed="true">Fresa</button><button class="op" data-pz="broca" aria-pressed="false">Broca</button><button class="op" data-pz="barra" aria-pressed="false">Barra</button><button class="btn" id="usar">Cotizar esta medida</button></div></div></section>
+
+<section id="necesidad"><div class="elige"><h2>¿Qué necesita resolver?</h2><div class="caja vidrio"><div class="tabs" role="tablist" aria-label="Servicios"><button role="tab" id="t-corte" data-k="corte" aria-controls="panel" aria-selected="false" tabindex="-1">Cortar mejor</button><button role="tab" id="t-medicion" data-k="medicion" aria-controls="panel" aria-selected="true">Medir con exactitud</button><button role="tab" id="t-calibracion" data-k="calibracion" aria-controls="panel" aria-selected="false" tabindex="-1">Calibrar o reparar</button><button role="tab" id="t-motores" data-k="motores" aria-controls="panel" aria-selected="false" tabindex="-1">Reparar un motor</button></div>
+<div id="panel" role="tabpanel" aria-labelledby="t-medicion"><h3 id="nh">El instrumento correcto para su tolerancia</h3><p id="np">Calibradores, micrómetros, indicadores y palpadores. Somos distribuidores autorizados de Mahr.</p><button class="btn" id="nc" data-n="Instrumentos de medición">Cotizar instrumentos</button></div></div></div></section>
+
+<section id="dentro"><div class="pin"><div class="pasos3"><div class="paso on"><h2>Por fuera se ve bien. ¿Y por dentro?</h2><p>Un indicador puede moverse con suavidad y aun así entregar una lectura equivocada.</p></div><div class="paso"><h2>Revisamos cada pieza que afecta la medida</h2><p>El diagnóstico ubica desgaste, suciedad o daño antes de decidir la reparación.</p></div><div class="paso"><h2>Reparado, calibrado y con certificado</h2><p>Gestionamos la calibración con laboratorios acreditados y, según su ubicación, recogemos en planta.</p><button class="btn" data-n="Calibración o reparación">Cotizar calibración</button></div></div>
+<a class="sigue" href="#marcas">Saltar a marcas</a></div>
+<div aria-hidden="true"><div class="et" data-parte="bisel,0,3.3"><span>Bisel y cristal</span></div><div class="et ab" data-parte="caratula,0,-2.75"><span>Aguja y carátula</span></div><div class="et" data-parte="engranes,0,2.65"><span>Engranes</span></div><div class="et ab" data-parte="husillo,0,-6.4"><span>Husillo de contacto</span></div></div></section>
+</div>
+
+<div class="cuerpo">
+<section id="marcas"><div class="m-top"><h2>Elija una marca y pida su cotización</h2><label>Buscar marca<input id="busca" type="search" placeholder="Por ejemplo, Mitutoyo" autocomplete="off"></label></div><div id="lista"></div><p id="nada" hidden>No aparece en la lista. <button class="lk" data-n="Otra marca">Pregúntenos por esa marca</button></p></section>
+<section class="como" id="como"><h2>De la duda técnica a la entrega en planta</h2><ol><li><h3>Cuéntenos el problema</h3><p>Envíe número de parte, foto o descripción.</p></li><li><h3>Revisamos la aplicación</h3><p>Un técnico recomienda y, si hace falta, visita su planta.</p></li><li><h3>Recibe la cotización</h3><p>Con referencia, disponibilidad y condiciones por escrito.</p></li><li><h3>Entregamos en planta</h3><p>Y damos seguimiento para reposición o calibración.</p></li></ol></section>
+<section id="equipo"><div><h2>Trate con quien conoce su proceso</h2><p>Desde 2012 atendemos a compras, calidad, producción y mantenimiento.</p></div><div class="gente"><figure><div><img src="assets/carolina.webp" alt="Carolina Silva Escoto"></div><figcaption><b>Lic. Carolina Silva Escoto</b><span>Directora general</span></figcaption></figure><figure><div><img src="assets/saul.webp" alt="Saúl García Gil"></div><figcaption><b>Ing. Saúl García Gil</b><span>Área técnica y ventas</span></figcaption></figure><figure><div><img src="assets/emiliano.webp" alt="Emiliano García Silva"></div><figcaption><b>Ing. Emiliano García Silva</b><span>Servicio al cliente</span></figcaption></figure></div></section>
+<section id="cotizar"><div><h2>Solicite su cotización</h2><p>Lo que eligió ya está en el formulario. Complete sus datos y revise que todo sea correcto.</p><address>33 3165 7873<br>contacto@silvaherramientas.com<br>Calle Gaviota 1931, Mirador de San Isidro<br>Zapopan, Jalisco, C. P. 45133</address></div>
+<form id="f"><label>Nombre<input name="nombre" required autocomplete="name"></label><label>Empresa<input name="empresa" autocomplete="organization"></label><label>Teléfono o correo<input name="contacto" required></label><label>Qué necesita<select name="necesidad"><option>Herramienta de corte</option><option>Instrumentos de medición</option><option>Calibración o reparación</option><option>Motores electromecánicos</option><option>Abrasivos</option><option>Herramienta manual</option><option>Otra marca</option></select></label><label>Marca o número de parte<input name="parte"></label><label>Medida<input name="medida" placeholder="Por ejemplo, 20.00 mm"></label><label>Cantidad<input name="cantidad" inputmode="numeric"></label><label class="dos">Detalles de la aplicación<textarea name="detalle" rows="3" placeholder="Material, máquina o urgencia"></textarea></label><button class="btn">Solicitar cotización</button><div class="dos salida" id="sal" role="status" hidden></div></form></section>
+</div></main>
+<footer><img src="assets/logo-verde.png" alt="Silva Herramientas"><span>Demo de diseño por Austria Audiovisual. Los modelos 3D son ilustrativos.</span></footer>
+<script src="assets/app.js"></script>
+</body></html>
