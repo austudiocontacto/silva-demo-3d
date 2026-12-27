@@ -47,8 +47,16 @@ const NEC = {
     ['parado', 'No arranca', ['Falla en alimentación o conexiones', 'Devanado dañado', 'Eje o carga bloqueados']]], sig: 'Evaluamos el motor antes de proponer la reparación. No lo abra ni lo revise conectado.' },
 };
 const MAR = { 'Medición': ['Instrumentos de medición', 'Mahr', 'Mitutoyo', 'Renishaw', 'Bowers', 'Sylvac', 'Vermont Gage'], 'Corte y sujeción': ['Herramienta de corte', 'ZCC', 'OSG Royco', 'SGS', 'TMX', 'Toolmex'], 'Abrasivos': ['Abrasivos', 'Austromex', 'Norton'], 'Herramienta manual': ['Herramienta manual', 'Urrea', 'Snap-on'] };
-$('#lista').innerHTML = Object.entries(MAR).map(([k, [n, ...v]]) => `<div class="fila"><h3>${k}</h3><div>${v.map(b => `<button class="marca" data-n="${n}" data-m="${b}" aria-pressed="false">${b}${b === 'Mahr' ? '<small>Distribuidor autorizado</small>' : ''}</button>`).join('')}</div></div>`).join('');
-$('#busca').addEventListener('input', e => { const q = e.target.value.trim().toLowerCase(); $$('.marca').forEach(b => b.hidden = !b.dataset.m.toLowerCase().includes(q)); $$('.fila').forEach(r => r.hidden = ![...r.querySelectorAll('.marca')].some(b => !b.hidden)); $('#nada').hidden = $$('.marca').some(b => !b.hidden); ScrollTrigger.refresh(); });
+// Páginas oficiales de catálogos (revisadas el 26 de diciembre de 2026). Mahr y Norton: por confirmar.
+const CAT = {
+  Mitutoyo: 'https://heyzine.com/flip-book/ee5b1e3d8c.html', Renishaw: 'https://www.renishaw.com/resourcecentre/en/details/--84826',
+  Bowers: 'https://www.bowersgroup.co.uk/row/downloads-resources', Sylvac: 'https://www.sylvac.ch/catalogues-download/', 'Vermont Gage': 'https://www.vermontgage.com/product-catalog',
+  ZCC: 'https://www.zccct-europe.com/en/company/media-center/', 'OSG Royco': 'https://www.osgroyco.com.mx/catalogos', SGS: 'https://www.kyocera-sgstool.com/catalogs',
+  TMX: 'https://www.toolmex.com/support/literature', Toolmex: 'https://www.toolmex.com/support/literature', Austromex: 'https://www.austromex.com.mx/multimedia/catalogos',
+  Urrea: 'https://urrea.com/catalogo', 'Snap-on': 'https://viewer.ipaper.io/sna-europe/snap-on-industrial/gcat3-spanish/',
+};
+$('#lista').innerHTML = Object.entries(MAR).map(([k, [n, ...v]]) => `<div class="fila"><h3>${k}</h3><div>${v.map(b => `<span class="mc"><button class="marca" data-n="${n}" data-m="${b}" aria-pressed="false">${b}</button>${CAT[b] ? `<a class="cat" href="${CAT[b]}" target="_blank" rel="noopener noreferrer" aria-label="Ver catálogo de ${b}, abre en otra pestaña">Ver catálogo</a>` : b === 'Mahr' ? '<small>Distribuidor autorizado</small>' : ''}</span>`).join('')}</div></div>`).join('');
+$('#busca').addEventListener('input', e => { const q = e.target.value.trim().toLowerCase(); $$('.marca').forEach(b => b.hidden = b.parentNode.hidden = !b.dataset.m.toLowerCase().includes(q)); $$('.fila').forEach(r => r.hidden = ![...r.querySelectorAll('.marca')].some(b => !b.hidden)); $('#nada').hidden = $$('.marca').some(b => !b.hidden); ScrollTrigger.refresh(); });
 let lenis; const ir = t => { const e = $(t); lenis ? lenis.scrollTo(e, { offset: /^(inicio|necesidad)$/.test(e.id) ? 0 : -84, duration: 1.3 }) : e.scrollIntoView(); };
 document.addEventListener('click', e => {
   const b = e.target.closest('[data-n]');
